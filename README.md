@@ -12,7 +12,7 @@ worn over a black hoodie. The hood is down and bunched behind the neck, and the 
 `GML\plugins\G4Hoodie`.
 
 **Good to know:**
-- The download is about 1 GB. The hoodie's fabric is a new layer in the game's shared outfit textures, and the game
+- A 394 MB download, about 1.1 GB installed. The hoodie's fabric is a new layer in the game's shared outfit textures, and the game
   only accepts whole copies of those files.
 - Because of that, a game update that changes the outfit textures needs a rebuilt G4 Hoodie. Until then the
   hoodie may draw with the wrong texture.
