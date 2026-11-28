@@ -15,6 +15,7 @@ COLLAR_Z = float(argv[1]) if len(argv) > 1 else 1.47   # above: hood over the G4
 NECK_Y = 0.01
 FRONT_CLEAR = float(argv[2]) if len(argv) > 2 else 9.0    # hood rim removed this far in front of the neck (9 = keep it: the throat must stay covered)
 HOOD_GAP = 0.006                            # how far the hood sits off the G4 (12 mm spread a jagged black V over the chest)
+COLLAR_BAND = 0.05                          # in front, the tuck is smoothed this far either side of COLLAR_Z
 COVER_RAY = 0.08                            # a hoodie vertex is tucked only if the G4 is within this along its normal
 NECK_R = 0.12                               # hood zone radius round the neck, in front
 NECK_R_BACK = 0.17                          # ...and behind (the bunched hood hangs further back)
@@ -189,7 +190,8 @@ def covered(v):
     if t is None or t < CUT - 0.015: a = 1.0
     elif t >= CUT: a = 0.0
     else: a = (CUT - t) / 0.015
-    return a * (1.0 - h)
+    hb = h if v.co.y > NECK_Y else 0.0   # behind the neck the bunched hood lies over the G4 (good in VR); in front and
+    return a * (1.0 - hb)                # over the shoulders the G4 is on top (user, 3rd VR round)
 
 def project_in(obj, ref_obj, weight):
     """Every vertex of obj that is outside ref_obj (or less than GAP inside) goes to the nearest point of ref_obj's
@@ -245,6 +247,14 @@ def project_fill(obj, ref_obj, cov, opn):
         for g in todo:
             if gn[g]: new[g] = sum((disp[j] for j in gn[g]), Vector()) / len(gn[g])
         for g, d in new.items(): disp[g] = d
+    # in front, ramp the tuck across a band round the collar line so tucked and free fabric meet without spikes
+    rep = {}
+    for v in me.vertices: rep.setdefault(grp[v.index], v.co.copy())
+    ramp = [g for g in range(ng) if rep[g].y < NECK_Y and abs(rep[g].z - COLLAR_Z) < COLLAR_BAND and gn[g]]
+    for _ in range(15):
+        new = {g: (disp[g] + sum((disp[j] for j in gn[g]), Vector())) / (len(gn[g]) + 1) for g in ramp}
+        for g, d in new.items(): disp[g] = d
+    print("collar ramp groups", len(ramp))
     worst = 0.0
     for v in me.vertices:
         d = disp[grp[v.index]]
@@ -258,17 +268,17 @@ def project_fill(obj, ref_obj, cov, opn):
 # the G4 (like the hood-only version) and the torso carries on under it - no faces passing through the G4 surface
 bm = bmesh.new(); bm.from_mesh(hd.data); bm.verts.ensure_lookup_table()
 hw = [hood_w(v) for v in hd.data.vertices]
-band = [f for f in bm.faces if f.calc_center_median().y > NECK_Y and (any(0.0 < hw[v.index] < 1.0 for v in f.verts) or (any(hw[v.index] >= 1.0 for v in f.verts) and any(hw[v.index] <= 0.0 for v in f.verts)))]   # behind the neck only: in front the fabric must stay continuous round the throat
+band = [f for f in bm.faces if f.calc_center_median().y > NECK_Y and (any(0.0 < hw[v.index] < 1.0 for v in f.verts) or (any(hw[v.index] >= 1.0 for v in f.verts) and any(hw[v.index] <= 0.0 for v in f.verts)))]   # behind the neck only
 bmesh.ops.delete(bm, geom=band, context='FACES')
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
 bm.to_mesh(hd.data); bm.free(); hd.data.update()
 print("hood split from torso: removed", len(band), "band faces")
-push(hd, g4, hood_w, inward=False, gap=HOOD_GAP)   # the hood clears the G4 collar tips
+push(hd, g4, lambda v: hood_w(v) if v.co.y > NECK_Y else 0.0, inward=False, gap=HOOD_GAP)   # only behind the neck
 # decide once, before anything moves (the cover test reads positions and normals): used for the tuck and the weights
 BASE = [covered(v) for v in hd.data.vertices]
 OVER = [b > 0 and g4_over(v) for v, b in zip(hd.data.vertices, BASE)]
 COV = [b if o else 0.0 for b, o in zip(BASE, OVER)]                 # under G4 fabric: projected in
-OPEN = [b > 0 and not o for b, o in zip(BASE, OVER)]               # in a G4 opening: sinks with its neighbours
+OPEN = [b > 0 and not o and v.co.z < COLLAR_Z for v, b, o in zip(hd.data.vertices, BASE, OVER)]   # a G4 opening below the collar line: sinks with its neighbours
 print("open (collar V, neckline) vertices", sum(OPEN))
 print("covered vertices", sum(1 for c in COV if c > 0), "of", len(COV))
 project_fill(hd, g4, COV, OPEN)
@@ -278,7 +288,7 @@ project_fill(hd, g4, COV, OPEN)
 # blended by the same covered() factor, so the exposed sleeves and the hood keep their own.
 mask = hd.vertex_groups.new(name="_covered")
 for v in hd.data.vertices:
-    w = BASE[v.index]
+    w = COV[v.index] if COV[v.index] > 0 else (BASE[v.index] if OPEN[v.index] else 0.0)
     if w > 0: mask.add([v.index], w, 'REPLACE')
 for vg in g4.vertex_groups:
     if vg.name not in hd.vertex_groups: hd.vertex_groups.new(name=vg.name)
