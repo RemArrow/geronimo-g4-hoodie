@@ -1,0 +1,7 @@
+# game-derived sources (exported game meshes/textures, Blender files, extracted packages) - never in the repo
+Source/
+Export/
+# build outputs; the plugin and the fabric override ship in the release zip
+build/
+Mods/
+Paks/
