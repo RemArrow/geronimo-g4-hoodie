@@ -147,8 +147,14 @@ What the user's VR clip pointed out, and what `tools/fit.py` now does:
   face interpolated, 4 influences) so it bends with the G4 instead of poking through. It is trimmed 3 cm above the G4 hem.
 - **Hood:**
   - The back was good and stays (zone: 0.12 m round the neck in front, 0.17 m behind, above z 1.47).
-  - The rim in front of the throat is removed.
-  - A 2 cm ring is cut between the hood and the tucked torso, so the hood ends in a free edge lying on the G4.
+  - A 2 cm ring is cut between the hood and the tucked torso **behind the neck**, so the hood ends there in a free edge
+    lying on the G4. In front the fabric stays continuous.
+- **Third VR round ("his neck is pretty exposed"):** removing the front rim had left the throat bare. The rim is back.
+  A hoodie vertex is now tucked only when G4 fabric lies along its normal (ray out or in, 8 cm, normals averaged over
+  split seam copies). Vertices in the G4's openings (collar V, neckline) get their displacement filled in from their
+  tucked neighbours, so the hoodie shows recessed there instead of bulging through. `tools/render_neck.py` is a
+  close-up with a skin-coloured stand-in neck, so any gap shows. A 12 mm hood gap was tried; it spread a jagged black
+  V over the chest, so it stays at 6 mm.
 - **"This should go to like here":** sleeve cut moved from 0.50 to 0.80 of shoulder→elbow (just above the elbow).
   This also cuts below the shoulder pocket, so there's no more crumpled pocket remnant at the stub.
 - The G4 itself is no longer pushed out at all, so the stubs keep their real shape (no bulk).
