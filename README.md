@@ -223,3 +223,7 @@ Traps found:
 - **Git Bash rewrites `/Game/...` arguments into Windows paths.** Use `MSYS_NO_PATHCONV=1`.
 - **The player's outfit components hold a merged runtime mesh**, never the item's own mesh, so "does a component
   draw SK_CryeG4Hoodie" is always no. Check with captures instead.
+
+## License
+
+The code in this repository is under the [MIT License](LICENSE). Anything that comes from the game itself, such as its meshes and textures, is not covered.
